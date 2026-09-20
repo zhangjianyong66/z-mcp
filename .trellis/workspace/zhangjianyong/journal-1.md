@@ -71,3 +71,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 4: 调整媒体输出目录
+<!-- trellis-session: v=2 fp=0302d1900be7586b -->
+
+**Date**: 2026-09-20
+**Task**: 调整媒体输出目录
+**Branch**: `master`
+
+### Summary
+
+默认媒体落盘目录改为系统临时目录 /tmp/newapi-media，图片和视频生成支持 output_dir 调用级覆盖；更新文档和测试，9 项测试通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `3a6b4643dddc1c13798ac7022de0a6bb1d166798` | chore: record journal |
+
+### Status
+
+[OK] **Completed**
