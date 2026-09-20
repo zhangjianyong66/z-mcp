@@ -88,7 +88,7 @@
 
 | Hash | Message |
 |------|---------|
-| `3a6b4643dddc1c13798ac7022de0a6bb1d166798` | chore: record journal |
+| `99554db` | feat(newapi-media): 支持自定义媒体输出目录 |
 
 ### Status
 
