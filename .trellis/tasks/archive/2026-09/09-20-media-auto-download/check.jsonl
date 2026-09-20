@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "验证质量命令和安全边界"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "验证超时、下载和 API 错误"}
