@@ -115,3 +115,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 6: 迁移 image-host 并支持 NewAPI 参考图
+<!-- trellis-session: v=2 fp=c259e2da8d21b3f1 -->
+
+**Date**: 2026-09-20
+**Task**: 迁移 image-host 并支持 NewAPI 参考图
+**Branch**: `master`
+
+### Summary
+
+迁移 Go image-host 到当前仓库，保留旧图片/文档托管能力；新增 newapi-media 单图与最多两张批量上传、匿名公网 URL、SHA-256 响应、24 小时 TTL 和每小时清理。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `51e1d53` | feat(image-host): 迁移并支持 NewAPI 参考图上传 |
+
+### Status
+
+[OK] **Completed**
