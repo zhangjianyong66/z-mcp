@@ -30,6 +30,7 @@ z-mcp/
 ├── image-mcp/
 ├── mcp-cli/
 ├── minimax-music-mcp/
+├── newapi-media-mcp/
 ├── playwright-tools/
 ├── search-mcp/
 ├── stock-data-mcp/
@@ -46,6 +47,7 @@ z-mcp/
 | `image-mcp` | 生图、参考图编辑、图片理解 | `generate_image` `edit_image` `analyze_image` | DashScope API Key | [README](./image-mcp/README.md) |
 | `image-view-mcp` | 独立图片视觉理解 | `analyze_image` | DashScope API Key + 视觉模型 | [README](./image-view-mcp/README.md) |
 | `video-mcp` | 首尾帧图生视频 | `generate_video_from_frames` | DashScope API Key | [README](./video-mcp/README.md) |
+| `newapi-media-mcp` | NewAPI 图片生成、图片编辑、异步视频生成 | `generate_image` `generate_video` `get_video_status` `download_video` | NewAPI API Key | [README](./newapi-media-mcp/README.md) |
 | `search-mcp` | 通用联网搜索、财经热点 | `web_search` `finance_hotnews` | 可选阿里/百度密钥 | [README](./search-mcp/README.md) |
 | `stock-data-mcp` | ETF 行情/K 线/分析/列表、行业板块 | `etf_*` `sector_list` | Playwright、Python+akshare（板块） | [README](./stock-data-mcp/README.md) |
 | `etf-alert-mcp` | Z-Tools ETF 交易提醒 MCP | `list_etf_trade_alerts` `get_etf_trade_alert` `create_etf_trade_alert` `update_etf_trade_alert` `delete_etf_trade_alert` | Z-Tools 后端 MCP API Key | [README](./etf-alert-mcp/README.md) |
@@ -117,6 +119,9 @@ npm start
 - `video-mcp`
   - 必需：`DASHSCOPE_API_KEY`
   - 常用：`DASHSCOPE_BASE_URL` `DASHSCOPE_VIDEO_MODEL`
+- `newapi-media-mcp`
+  - 必需：`NEW_API_KEY`
+  - 常用：`NEW_API_BASE_URL` `NEW_API_IMAGE_MODEL` `NEW_API_VIDEO_MODEL` `NEW_API_OUTPUT_DIR`
 - `search-mcp`
   - 可选（provider 对应启用）：`ALIYUN_WEBSEARCH_API_KEY` `BAIDU_API_KEY`
 - `stock-data-mcp`
