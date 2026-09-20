@@ -93,3 +93,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 5: 完成媒体请求历史与查询
+<!-- trellis-session: v=2 fp=918d643e1dffd666 -->
+
+**Date**: 2026-09-20
+**Task**: 完成媒体请求历史与查询
+**Branch**: `master`
+
+### Summary
+
+将 newapi-media-mcp 默认目录迁移到 ~/.newapi-media，新增 node:sqlite 脱敏请求历史、视频状态关联和 list_media_requests 查询工具；补充测试、文档和运行时要求。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f57ec4a` | feat(newapi-media): 增加请求历史记录与查询 |
+
+### Status
+
+[OK] **Completed**

@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 4
+- **Total Sessions**: 5
 - **Last Active**: 2026-09-20
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~95 | Active |
+| `journal-1.md` | ~117 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 5 | 2026-09-20 | 完成媒体请求历史与查询 | `f57ec4a` | `master` |
 | 4 | 2026-09-20 | 调整媒体输出目录 | `99554db` | `master` |
 | 3 | 2026-09-20 | 增加媒体自动落盘 | `1aff82e` | `master` |
 | 2 | 2026-09-20 | 实现 NewAPI 统一媒体 MCP | `6e9416f` | `master` |
