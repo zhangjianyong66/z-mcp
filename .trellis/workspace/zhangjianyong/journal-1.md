@@ -49,3 +49,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 3: 增加媒体自动落盘
+<!-- trellis-session: v=2 fp=3b16a9a504a60e2b -->
+
+**Date**: 2026-09-20
+**Task**: 增加媒体自动落盘
+**Branch**: `master`
+
+### Summary
+
+图片 URL 和 Base64 结果自动保存到 images 目录；视频支持默认轮询、自动下载、300 秒超时和 wait_seconds 覆盖；新增测试、配置文档，并完成真实图片落盘验证。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `1aff82e` | feat(newapi-media): 自动下载图片和视频 |
+
+### Status
+
+[OK] **Completed**
