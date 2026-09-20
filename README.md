@@ -122,6 +122,7 @@ npm start
 - `newapi-media-mcp`
   - 必需：`NEW_API_KEY`
   - 常用：`NEW_API_BASE_URL` `NEW_API_IMAGE_MODEL` `NEW_API_VIDEO_MODEL` `NEW_API_OUTPUT_DIR` `NEW_API_VIDEO_WAIT_SECONDS`
+  - 默认落盘目录：系统临时目录下的 `/tmp/newapi-media`（可通过环境变量或工具 `output_dir` 覆盖）
 - `search-mcp`
   - 可选（provider 对应启用）：`ALIYUN_WEBSEARCH_API_KEY` `BAIDU_API_KEY`
 - `stock-data-mcp`

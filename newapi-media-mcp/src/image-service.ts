@@ -5,17 +5,18 @@ import type { ImageRequest, ImageResult, JsonRecord, MediaConfig } from "./types
 import { NewApiClient } from "./client.js";
 function stringField(value: unknown): string | undefined { return typeof value === "string" && value.length > 0 ? value : undefined; }
 function extensionForMime(mimeType: string): string { const normalized = mimeType.split(";", 1)[0]?.toLowerCase(); return normalized === "image/jpeg" ? ".jpg" : normalized === "image/webp" ? ".webp" : normalized === "image/gif" ? ".gif" : ".png"; }
-async function saveImage(config: MediaConfig, data: Uint8Array, mimeType: string, index: number): Promise<string> {
-  const directory = join(config.outputDir, "images"); await mkdir(directory, { recursive: true, mode: 0o700 });
+async function saveImage(outputDir: string, data: Uint8Array, mimeType: string, index: number): Promise<string> {
+  const directory = join(outputDir, "images"); await mkdir(directory, { recursive: true, mode: 0o700 });
   const filePath = join(directory, `image-${Date.now()}-${index + 1}${extensionForMime(mimeType)}`); await writeFile(filePath, data, { mode: 0o600 }); return filePath;
 }
-async function downloadImage(config: MediaConfig, url: string, index: number): Promise<{ filePath: string; mimeType: string }> {
+async function downloadImage(outputDir: string, url: string, index: number): Promise<{ filePath: string; mimeType: string }> {
   const response = await fetch(url); if (!response.ok) throw new Error(`Image download failed: ${response.status} ${response.statusText}`);
   const mimeType = response.headers.get("content-type")?.split(";", 1)[0]?.trim() || "image/png";
-  return { filePath: await saveImage(config, new Uint8Array(await response.arrayBuffer()), mimeType, index), mimeType };
+  return { filePath: await saveImage(outputDir, new Uint8Array(await response.arrayBuffer()), mimeType, index), mimeType };
 }
 export async function generateImage(config: MediaConfig, request: ImageRequest, client = new NewApiClient(config)): Promise<ImageResult> {
   const model = request.model ?? config.imageModel;
+  const outputDir = request.outputDir ?? config.outputDir;
   const common: JsonRecord = { model, prompt: request.prompt, size: request.size ?? "1024x1024", quality: request.quality ?? "standard", style: request.style ?? "vivid", n: request.n ?? 1, response_format: request.responseFormat ?? "url" };
   let payload: JsonRecord;
   if (request.references?.length) {
@@ -25,12 +26,12 @@ export async function generateImage(config: MediaConfig, request: ImageRequest, 
     payload = await client.multipart("/v1/images/edits", form);
   } else payload = await client.json("/v1/images/generations", common);
   if (!Array.isArray(payload.data)) throw new Error("NewAPI image response is missing data[]");
-  await ensureDirectory(config.outputDir); const assets = [];
+  await ensureDirectory(outputDir); const assets = [];
   for (let index = 0; index < payload.data.length; index += 1) {
     const item = payload.data[index]; if (!item || typeof item !== "object") throw new Error(`NewAPI image result at index ${index} is invalid`);
     const record = item as JsonRecord; const url = stringField(record.url); const base64 = stringField(record.b64_json);
-    if (url) { try { const downloaded = await downloadImage(config, url, index); assets.push({ url, ...downloaded }); } catch (error) { assets.push({ url, error: error instanceof Error ? error.message : String(error) }); } }
-    else if (base64) { const filePath = await saveImage(config, Buffer.from(base64, "base64"), "image/png", index); assets.push({ filePath, mimeType: "image/png" }); }
+    if (url) { try { const downloaded = await downloadImage(outputDir, url, index); assets.push({ url, ...downloaded }); } catch (error) { assets.push({ url, error: error instanceof Error ? error.message : String(error) }); } }
+    else if (base64) { const filePath = await saveImage(outputDir, Buffer.from(base64, "base64"), "image/png", index); assets.push({ filePath, mimeType: "image/png" }); }
     else throw new Error(`NewAPI image result at index ${index} has no url or b64_json`);
   }
   if (!assets.length) throw new Error("NewAPI image response contains no image results"); return { model, assets };

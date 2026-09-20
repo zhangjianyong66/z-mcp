@@ -36,3 +36,11 @@ test("polls a completed video and saves it automatically", async () => {
   assert.equal(result.status, "completed");
   assert.match(result.filePath ?? "", /videos\/video-vid_2\.mp4$/);
 });
+test("uses a per-call image output directory", async () => {
+  const client = new FakeClient(); const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("image-data", { status: 200, headers: { "content-type": "image/png" } });
+  try {
+    const result = await generateImage(config, { prompt: "sunrise", outputDir: "/tmp/newapi-media-custom" }, client as never);
+    assert.match(result.assets[0]?.filePath ?? "", /^\/tmp\/newapi-media-custom\/images\//);
+  } finally { globalThis.fetch = originalFetch; }
+});

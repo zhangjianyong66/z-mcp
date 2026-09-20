@@ -12,6 +12,7 @@ function normalizeTask(payload: JsonRecord): VideoTask {
 }
 export async function createVideo(config: MediaConfig, request: VideoRequest, client = new NewApiClient(config)): Promise<VideoTask> {
   const model = request.model ?? config.videoModel;
+  const outputDir = request.outputDir ?? config.outputDir;
   let task: VideoTask;
   if (!request.reference) task = normalizeTask(await client.json("/v1/videos", { model, prompt: request.prompt, size: request.size ?? "1280x720", seconds: request.seconds ?? 4 }));
   else {
@@ -22,7 +23,7 @@ export async function createVideo(config: MediaConfig, request: VideoRequest, cl
   }
   const waitSeconds = request.waitSeconds ?? config.videoWaitSeconds;
   if (waitSeconds === 0 || ["completed", "succeeded", "failed", "cancelled", "canceled"].includes(task.status.toLowerCase())) return task;
-  return waitForVideo(config, task, client, waitSeconds);
+  return waitForVideo({ ...config, outputDir }, task, client, waitSeconds);
 }
 export async function getVideoStatus(config: MediaConfig, videoId: string, client = new NewApiClient(config)): Promise<VideoTask> { return normalizeTask(await client.json(`/v1/videos/${encodeURIComponent(videoId)}`, undefined, "GET")); }
 function safeOutputPath(config: MediaConfig, outputPath: string): string {

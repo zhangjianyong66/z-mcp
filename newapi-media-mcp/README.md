@@ -27,8 +27,8 @@ npm start
 - `NEW_API_BASE_URL`：默认 `https://newapi.zhangjianyong.top`。
 - `NEW_API_IMAGE_MODEL`：默认 `gpt-image-2.5`。
 - `NEW_API_VIDEO_MODEL`：默认 `sora-2`。
-- `NEW_API_OUTPUT_DIR`：默认 `.tmp/newapi-media`；Base64 图片和视频下载必须落在此目录内。
+- `NEW_API_OUTPUT_DIR`：默认 `/tmp/newapi-media`。
 - `NEW_API_TIMEOUT_MS`：单次 HTTP 请求超时，默认 120 秒。
 - `NEW_API_VIDEO_WAIT_SECONDS`：视频自动等待上限，默认 300 秒；设置为 `0` 可关闭自动等待。
 
-图片生成会自动保存到 `.tmp/newapi-media/images/`。视频创建默认等待并保存到 `.tmp/newapi-media/videos/video-{video_id}.mp4`；工具参数 `wait_seconds` 可以覆盖等待时间。
+图片生成会自动保存到 `/tmp/newapi-media/images/`。视频创建默认等待并保存到 `/tmp/newapi-media/videos/video-{video_id}.mp4`；工具参数 `wait_seconds` 可以覆盖等待时间。`generate_image` 和 `generate_video` 都支持 `output_dir` 入参覆盖本次调用的输出目录。
