@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "Review SQLite safety, parameterization and schema"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "Review tests, type safety and regression coverage"}
