@@ -1,5 +1,5 @@
 import { mkdir, stat, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { readReference } from "./input.js";
 import { NewApiClient } from "./client.js";
 import type { JsonRecord, MediaConfig, VideoRequest, VideoTask } from "./types.js";
@@ -12,11 +12,17 @@ function normalizeTask(payload: JsonRecord): VideoTask {
 }
 export async function createVideo(config: MediaConfig, request: VideoRequest, client = new NewApiClient(config)): Promise<VideoTask> {
   const model = request.model ?? config.videoModel;
-  if (!request.reference) return normalizeTask(await client.json("/v1/videos", { model, prompt: request.prompt, size: request.size ?? "1280x720", seconds: request.seconds ?? 4 }));
-  const reference = await readReference(request.reference); const form = new FormData();
-  const bytes = reference.data.buffer.slice(reference.data.byteOffset, reference.data.byteOffset + reference.data.byteLength) as ArrayBuffer;
-  form.append("model", model); form.append("prompt", request.prompt); form.append("size", request.size ?? "1280x720"); form.append("seconds", String(request.seconds ?? 4)); form.append("input_reference", new Blob([bytes], { type: reference.mimeType }), reference.filename);
-  return normalizeTask(await client.multipart("/v1/videos", form));
+  let task: VideoTask;
+  if (!request.reference) task = normalizeTask(await client.json("/v1/videos", { model, prompt: request.prompt, size: request.size ?? "1280x720", seconds: request.seconds ?? 4 }));
+  else {
+    const reference = await readReference(request.reference); const form = new FormData();
+    const bytes = reference.data.buffer.slice(reference.data.byteOffset, reference.data.byteOffset + reference.data.byteLength) as ArrayBuffer;
+    form.append("model", model); form.append("prompt", request.prompt); form.append("size", request.size ?? "1280x720"); form.append("seconds", String(request.seconds ?? 4)); form.append("input_reference", new Blob([bytes], { type: reference.mimeType }), reference.filename);
+    task = normalizeTask(await client.multipart("/v1/videos", form));
+  }
+  const waitSeconds = request.waitSeconds ?? config.videoWaitSeconds;
+  if (waitSeconds === 0 || ["completed", "succeeded", "failed", "cancelled", "canceled"].includes(task.status.toLowerCase())) return task;
+  return waitForVideo(config, task, client, waitSeconds);
 }
 export async function getVideoStatus(config: MediaConfig, videoId: string, client = new NewApiClient(config)): Promise<VideoTask> { return normalizeTask(await client.json(`/v1/videos/${encodeURIComponent(videoId)}`, undefined, "GET")); }
 function safeOutputPath(config: MediaConfig, outputPath: string): string {
@@ -33,4 +39,19 @@ export async function downloadVideo(config: MediaConfig, videoId: string, output
     await mkdir(dirname(target), { recursive: true, mode: 0o700 }); await writeFile(target, data, { mode: 0o600 }); return { filePath: target, contentType: response.headers.get("content-type") ?? "video/mp4" };
   }
   await mkdir(dirname(target), { recursive: true, mode: 0o700 }); await writeFile(target, result.data, { mode: 0o600 }); return { filePath: target, contentType: result.contentType };
+}
+
+function videoExtension(contentType: string): string { const normalized = contentType.split(";", 1)[0]?.toLowerCase(); return normalized === "video/webm" ? ".webm" : normalized === "video/quicktime" ? ".mov" : ".mp4"; }
+function delay(milliseconds: number): Promise<void> { return new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds)); }
+export async function waitForVideo(config: MediaConfig, initial: VideoTask, client: NewApiClient, waitSeconds: number, sleep: (milliseconds: number) => Promise<void> = delay): Promise<VideoTask> {
+  const deadline = Date.now() + waitSeconds * 1000; let task = initial;
+  while (Date.now() < deadline) {
+    if (["completed", "succeeded"].includes(task.status.toLowerCase())) {
+      try { const downloaded = await downloadVideo(config, task.videoId, join("videos", `video-${task.videoId}.mp4`), client); return { ...task, filePath: downloaded.filePath, contentType: downloaded.contentType }; }
+      catch (error) { return { ...task, error: error instanceof Error ? error.message : String(error) }; }
+    }
+    if (["failed", "cancelled", "canceled"].includes(task.status.toLowerCase())) return task;
+    await sleep(Math.min(5000, Math.max(100, deadline - Date.now()))); task = await getVideoStatus(config, task.videoId, client);
+  }
+  return { ...task, timedOut: true, error: `Video generation did not complete within ${waitSeconds} seconds` };
 }

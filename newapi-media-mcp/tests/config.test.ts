@@ -7,5 +7,6 @@ test("loads NewAPI defaults", () => {
   assert.equal(config.baseUrl, "https://newapi.zhangjianyong.top");
   assert.equal(config.imageModel, "gpt-image-2.5");
   assert.equal(config.videoModel, "sora-2");
+  assert.equal(config.videoWaitSeconds, 300);
 });
 test("requires API key", () => assert.throws(() => loadConfig({}), /NEW_API_KEY/));
