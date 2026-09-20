@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "验证配置、测试和路径安全"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "验证输出路径错误处理"}
