@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "检查新增上传 API 的错误响应和敏感信息"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "检查迁移后 Go 项目的测试和回归覆盖"}

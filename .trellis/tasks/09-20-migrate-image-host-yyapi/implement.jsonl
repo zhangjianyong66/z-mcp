@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "HTTP 错误边界、敏感信息和 provider failure 处理"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "类型安全、测试、构建和秘密管理"}
