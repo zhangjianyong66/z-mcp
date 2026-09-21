@@ -19,15 +19,16 @@ const (
 
 // Config contains the runtime settings required by the HTTP application.
 type Config struct {
-	ListenAddr            string
-	UploadDir             string
-	UploadPassword        string
-	SessionSecret         string
-	PublicBaseURL         string
-	CookieSecure          bool
-	NewAPIMediaDir        string
-	NewAPIMediaTTL        time.Duration
-	NewAPICleanupInterval time.Duration
+	ListenAddr              string
+	UploadDir               string
+	UploadPassword          string
+	SessionSecret           string
+	PublicBaseURL           string
+	CookieSecure            bool
+	NewAPIMediaDir          string
+	NewAPIMediaTTL          time.Duration
+	NewAPICleanupInterval   time.Duration
+	NewAPIMediaUploadTokens []string
 }
 
 // LoadConfig reads configuration from environment variables.
@@ -38,15 +39,16 @@ func LoadConfig() (Config, error) {
 	}
 
 	cfg := Config{
-		ListenAddr:            envOrDefault("LISTEN_ADDR", defaultListenAddr),
-		UploadDir:             envOrDefault("UPLOAD_DIR", defaultUploadDir),
-		UploadPassword:        os.Getenv("UPLOAD_PASSWORD"),
-		SessionSecret:         os.Getenv("SESSION_SECRET"),
-		PublicBaseURL:         envOrDefault("PUBLIC_BASE_URL", defaultPublicBaseURL),
-		CookieSecure:          secure,
-		NewAPIMediaDir:        envOrDefault("NEWAPI_MEDIA_DIR", ""),
-		NewAPIMediaTTL:        durationSecondsOrDefault("NEWAPI_MEDIA_TTL_SECONDS", int64(defaultNewAPIMediaTTL/time.Second)),
-		NewAPICleanupInterval: durationSecondsOrDefault("NEWAPI_MEDIA_CLEANUP_INTERVAL_SECONDS", int64(defaultNewAPICleanupInterval/time.Second)),
+		ListenAddr:              envOrDefault("LISTEN_ADDR", defaultListenAddr),
+		UploadDir:               envOrDefault("UPLOAD_DIR", defaultUploadDir),
+		UploadPassword:          os.Getenv("UPLOAD_PASSWORD"),
+		SessionSecret:           os.Getenv("SESSION_SECRET"),
+		PublicBaseURL:           envOrDefault("PUBLIC_BASE_URL", defaultPublicBaseURL),
+		CookieSecure:            secure,
+		NewAPIMediaDir:          envOrDefault("NEWAPI_MEDIA_DIR", ""),
+		NewAPIMediaTTL:          durationSecondsOrDefault("NEWAPI_MEDIA_TTL_SECONDS", int64(defaultNewAPIMediaTTL/time.Second)),
+		NewAPICleanupInterval:   durationSecondsOrDefault("NEWAPI_MEDIA_CLEANUP_INTERVAL_SECONDS", int64(defaultNewAPICleanupInterval/time.Second)),
+		NewAPIMediaUploadTokens: commaSeparated(os.Getenv("NEWAPI_MEDIA_UPLOAD_TOKENS")),
 	}
 	if cfg.NewAPIMediaDir == "" {
 		cfg.NewAPIMediaDir = cfg.UploadDir + "/newapi-media"
@@ -74,6 +76,9 @@ func (c Config) Validate() error {
 	if c.NewAPICleanupInterval <= 0 {
 		return errors.New("NEWAPI_MEDIA_CLEANUP_INTERVAL_SECONDS 必须大于 0")
 	}
+	if strings.TrimSpace(os.Getenv("NEWAPI_MEDIA_UPLOAD_TOKENS")) != "" && len(c.NewAPIMediaUploadTokens) == 0 {
+		return errors.New("NEWAPI_MEDIA_UPLOAD_TOKENS 不能包含空 Token")
+	}
 	if c.UploadPassword == "" {
 		return errors.New("缺少必填环境变量 UPLOAD_PASSWORD")
 	}
@@ -86,6 +91,20 @@ func (c Config) Validate() error {
 		return errors.New("PUBLIC_BASE_URL 必须是完整的 HTTP 或 HTTPS 地址")
 	}
 	return nil
+}
+
+func commaSeparated(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	tokens := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if token := strings.TrimSpace(part); token != "" {
+			tokens = append(tokens, token)
+		}
+	}
+	return tokens
 }
 
 func durationSecondsOrDefault(name string, fallback int64) time.Duration {

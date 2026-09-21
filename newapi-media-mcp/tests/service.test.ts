@@ -5,7 +5,7 @@ import { createVideo, waitForVideo } from "../src/video-service.js";
 import { downloadVideo } from "../src/video-service.js";
 import type { MediaConfig } from "../src/types.js";
 
-const config: MediaConfig = { apiKey: "test", baseUrl: "https://newapi.test", imageModel: "image-default", videoModel: "video-default", outputDir: "/tmp/newapi-media-test", timeoutMs: 1000, videoWaitSeconds: 300 };
+const config: MediaConfig = { apiKey: "test", baseUrl: "https://newapi.test", imageModel: "image-default", videoModel: "video-default", outputDir: "/tmp/newapi-media-test", timeoutMs: 1000, videoWaitSeconds: 300, imageHostUploadTokens: [] };
 class FakeClient {
   paths: string[] = [];
   async json(path: string): Promise<Record<string, unknown>> { this.paths.push(path); return path.includes("images") ? { data: [{ url: "https://cdn.test/image.png" }] } : { id: "vid_1", status: "queued" }; }
@@ -22,6 +22,29 @@ test("uses image generations without references", async () => {
 test("creates video asynchronously", async () => {
   const client = new FakeClient(); const result = await createVideo(config, { prompt: "waves", waitSeconds: 0 }, client as never);
   assert.equal(result.videoId, "vid_1"); assert.equal(result.status, "queued"); assert.deepEqual(client.paths, ["/v1/videos"]);
+});
+test("uploads video references to image host and submits returned URLs", async () => {
+  const calls: Array<{ path: string; body?: Record<string, unknown> }> = [];
+  const client = { json: async (path: string, body?: Record<string, unknown>) => { calls.push({ path, body }); return { id: "vid_upload", status: "queued" }; } };
+  const originalFetch = globalThis.fetch;
+  const uploadResponses = [new Response(JSON.stringify({ items: [{ url: "https://image.example.test/media/newapi-media/start.png" }, { url: "https://image.example.test/media/newapi-media/end.png" }] }), { status: 201, headers: { "content-type": "application/json" } })];
+  globalThis.fetch = async () => uploadResponses.shift() ?? new Response("unexpected", { status: 500 });
+  try {
+    const result = await createVideo({ ...config, imageHostBaseUrl: "https://image.example.test", imageHostUploadTokens: ["backup"] }, { prompt: "walk", references: ["data:image/png;base64,AQID", "data:image/png;base64,BAUG"], waitSeconds: 0 }, client as never);
+    assert.equal(result.videoId, "vid_upload");
+    assert.equal(calls[0]?.body?.input_reference instanceof Array, true);
+    assert.deepEqual(calls[0]?.body?.input_reference, ["https://image.example.test/media/newapi-media/start.png", "https://image.example.test/media/newapi-media/end.png"]);
+  } finally { globalThis.fetch = originalFetch; }
+});
+test("does not submit video when image host upload fails", async () => {
+  let videoCalls = 0;
+  const client = { json: async () => { videoCalls += 1; return { id: "unexpected", status: "queued" }; } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("unauthorized", { status: 401 });
+  try {
+    await assert.rejects(() => createVideo({ ...config, imageHostBaseUrl: "https://image.example.test", imageHostUploadTokens: ["current", "backup"] }, { prompt: "walk", reference: "data:image/png;base64,AQID", waitSeconds: 0 }, client as never), /all configured tokens/);
+    assert.equal(videoCalls, 0);
+  } finally { globalThis.fetch = originalFetch; }
 });
 test("rejects download paths outside the output directory", async () => {
   const client = new FakeClient();

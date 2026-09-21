@@ -242,6 +242,33 @@ func TestNewAPIMediaUploadAndAnonymousAccess(t *testing.T) {
 	}
 }
 
+func TestNewAPIMediaUploadBearerTokens(t *testing.T) {
+	a := newTestApp(t)
+	a.config.NewAPIMediaUploadTokens = []string{"current-token", "backup-token"}
+
+	request := uploadRequest(t, "/api/v1/media/images", "file", "frame.png", "image/png", testPNG)
+	recorder := httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("missing token status = %d, want %d", recorder.Code, http.StatusUnauthorized)
+	}
+
+	request = uploadRequest(t, "/api/v1/media/images", "file", "frame.png", "image/png", testPNG)
+	request.Header.Set("Authorization", "Bearer backup-token")
+	recorder = httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("backup token status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+
+	request = httptest.NewRequest(http.MethodGet, "/media/newapi-media/nonexistent.png", nil)
+	recorder = httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("anonymous media read status = %d, want %d", recorder.Code, http.StatusNotFound)
+	}
+}
+
 func TestNewAPIMediaBatchLimitAndResponse(t *testing.T) {
 	a := newTestApp(t)
 	request := batchUploadRequest(t, "/api/v1/media/images/batch", testPNG, testPNG)

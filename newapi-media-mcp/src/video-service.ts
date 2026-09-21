@@ -1,6 +1,7 @@
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { readReference } from "./input.js";
+import { uploadReferences } from "./image-host.js";
 import { NewApiClient } from "./client.js";
 import type { JsonRecord, MediaConfig, VideoRequest, VideoTask } from "./types.js";
 import type { HistoryStore } from "./history-store.js";
@@ -19,13 +20,20 @@ export async function createVideo(config: MediaConfig, request: VideoRequest, cl
   try { if (history) historyId = history.create({ requestType: "video", operation: "create", model, status: "pending", input: request }); } catch (error) { console.error("newapi-media history write failed", error); }
   try {
     let task: VideoTask;
-    if (!request.reference) task = normalizeTask(await client.json("/v1/videos", { model, prompt: request.prompt, size: request.size ?? "1280x720", seconds: request.seconds ?? 4 }));
-    else {
-      const reference = await readReference(request.reference); const form = new FormData();
+    if (request.reference && request.references?.length) throw new Error("Use either reference or references, not both");
+    const references = request.references ?? (request.reference ? [request.reference] : []);
+    if (references.length > 2) throw new Error("Video references cannot contain more than 2 images");
+    if (references.length === 0) task = normalizeTask(await client.json("/v1/videos", { model, prompt: request.prompt, size: request.size ?? "1280x720", seconds: request.seconds ?? 4 }));
+    else if (config.imageHostBaseUrl) {
+      const files = await Promise.all(references.map((reference) => readReference(reference)));
+      const urls = await uploadReferences(config, files);
+      task = normalizeTask(await client.json("/v1/videos", { model, prompt: request.prompt, size: request.size ?? "1280x720", seconds: request.seconds ?? 4, input_reference: urls.length === 1 ? urls[0] : urls }));
+    } else if (references.length === 1) {
+      const reference = await readReference(references[0]); const form = new FormData();
       const bytes = reference.data.buffer.slice(reference.data.byteOffset, reference.data.byteOffset + reference.data.byteLength) as ArrayBuffer;
       form.append("model", model); form.append("prompt", request.prompt); form.append("size", request.size ?? "1280x720"); form.append("seconds", String(request.seconds ?? 4)); form.append("input_reference", new Blob([bytes], { type: reference.mimeType }), reference.filename);
       task = normalizeTask(await client.multipart("/v1/videos", form));
-    }
+    } else throw new Error("Two video references require IMAGE_HOST_BASE_URL and IMAGE_HOST_UPLOAD_TOKENS");
     safeHistoryUpdate(history, () => { if (historyId !== undefined) history!.update(historyId, { videoId: task.videoId, status: task.status, output: task }); });
     const waitSeconds = request.waitSeconds ?? config.videoWaitSeconds;
     if (waitSeconds === 0 || ["completed", "succeeded", "failed", "cancelled", "canceled"].includes(task.status.toLowerCase())) return task;

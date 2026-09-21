@@ -38,10 +38,11 @@ go run ./cmd/image-host
 | `NEWAPI_MEDIA_DIR` | 否 | `${UPLOAD_DIR}/newapi-media` | NewAPI 参考图独立存储目录 |
 | `NEWAPI_MEDIA_TTL_SECONDS` | 否 | `86400` | NewAPI 参考图保留秒数 |
 | `NEWAPI_MEDIA_CLEANUP_INTERVAL_SECONDS` | 否 | `3600` | 过期文件清理间隔秒数 |
+| `NEWAPI_MEDIA_UPLOAD_TOKENS` | 否 | 空 | 逗号分隔的 NewAPI 参考图上传 Bearer Token；配置后仅 Token 可调用两个上传接口，支持备用 Token |
 
 ## NewAPI 参考图上传
 
-登录后调用以下接口上传图片。返回的 `url` 不需要登录或 Cookie，能够直接作为 NewAPI 视频接口的参考图 URL。
+未配置 `NEWAPI_MEDIA_UPLOAD_TOKENS` 时，以下接口复用网页登录 Cookie；配置后使用 `Authorization: Bearer <token>`，支持逗号分隔的当前和备用 Token。返回的 `url` 不需要登录或 Cookie，能够直接作为 NewAPI 视频接口的参考图 URL。
 
 - `POST /api/v1/media/images`：multipart 字段 `file`，单张 PNG/JPEG/GIF/WebP，最大 10 MiB。
 - `POST /api/v1/media/images/batch`：重复提交 `file` 字段，最多 2 张图片，适合首帧和尾帧。

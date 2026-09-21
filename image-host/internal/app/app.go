@@ -1,6 +1,7 @@
 package app
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
@@ -63,8 +64,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/logout", a.handleLogout)
 	mux.HandleFunc("GET /api/session", a.handleSession)
 	mux.HandleFunc("POST /api/images", a.requireAPIAuth(a.handleUpload))
-	mux.HandleFunc("POST /api/v1/media/images", a.requireAPIAuth(a.handleNewAPIMediaUpload))
-	mux.HandleFunc("POST /api/v1/media/images/batch", a.requireAPIAuth(a.handleNewAPIMediaBatchUpload))
+	mux.HandleFunc("POST /api/v1/media/images", a.requireNewAPIMediaAuth(a.handleNewAPIMediaUpload))
+	mux.HandleFunc("POST /api/v1/media/images/batch", a.requireNewAPIMediaAuth(a.handleNewAPIMediaBatchUpload))
 	mux.HandleFunc("GET /images/{name}", a.handleImage)
 	mux.HandleFunc("GET /media/newapi-media/{name}", a.handleNewAPIMedia)
 	mux.HandleFunc("GET /healthz", a.handleHealth)
@@ -173,6 +174,35 @@ func (a *App) requireAPIAuth(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next(w, r)
 	}
+}
+
+func (a *App) requireNewAPIMediaAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if len(a.config.NewAPIMediaUploadTokens) == 0 {
+			a.requireAPIAuth(next)(w, r)
+			return
+		}
+		scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || !a.matchesNewAPIMediaToken(strings.TrimSpace(token)) {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="newapi-media"`)
+			writeError(w, http.StatusUnauthorized, "缺少或无效的上传 Token")
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (a *App) matchesNewAPIMediaToken(candidate string) bool {
+	if candidate == "" {
+		return false
+	}
+	matched := false
+	for _, token := range a.config.NewAPIMediaUploadTokens {
+		if subtle.ConstantTimeCompare([]byte(candidate), []byte(token)) == 1 {
+			matched = true
+		}
+	}
+	return matched
 }
 
 func (a *App) securityHeaders(next http.Handler) http.Handler {
