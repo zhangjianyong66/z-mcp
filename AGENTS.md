@@ -140,3 +140,24 @@
 - 如需同时控制系统 Chrome 和微信开发工具内置 Chrome，推荐在 MCP 客户端配置两个 server 条目，分别设置不同 `CDP_ENDPOINT`，例如系统 Chrome 用 `9222`，微信开发工具用另一个远程调试端口。
 - `start_chrome_cdp` 工具支持传入 `cdp_port`、`chrome_bin`、`user_data_dir`、`profile_directory`、`log_file` 启动指定 Chrome；但启动后当前 MCP 进程不会自动切换到该端口，后续操作仍取决于该进程的 `CDP_ENDPOINT`。
 - `scripts/start-chrome-cdp.sh` 会保守检测已有 Chrome/Chromium 进程；如果浏览器已运行但目标 CDP 端口不可访问，脚本会退出并提示手动用 `--remote-debugging-port` 重启。
+<!-- TRELLIS:START -->
+# Trellis Instructions
+
+These instructions are for AI assistants working in this project.
+
+This project is managed by Trellis. The working knowledge you need lives under `.trellis/`:
+
+- `.trellis/workflow.md` — development phases, when to create tasks, skill routing
+- `.trellis/spec/` — package- and layer-scoped coding guidelines (read before writing code in a given layer)
+- `.trellis/workspace/` — per-developer journals and session traces
+- `.trellis/tasks/` — active and archived tasks (PRDs, research, jsonl context)
+
+If a Trellis command is available on your platform (e.g. `/trellis:finish-work`, `/trellis:continue`), prefer it over manual steps. Not every platform exposes every command.
+
+If you're using Codex or another agent-capable tool, additional project-scoped helpers may live in:
+- `.agents/skills/` — reusable Trellis skills
+- `.codex/agents/` — optional custom subagents
+
+Managed by Trellis. Edits outside this block are preserved; edits inside may be overwritten by a future `trellis update`.
+
+<!-- TRELLIS:END -->
