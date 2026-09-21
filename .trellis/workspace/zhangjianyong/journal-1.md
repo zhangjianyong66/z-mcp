@@ -159,3 +159,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 8: 接入 image-host 视频参考图自动上传
+<!-- trellis-session: v=2 fp=3115b31675b99186 -->
+
+**Date**: 2026-09-21
+**Task**: 接入 image-host 视频参考图自动上传
+**Branch**: `master`
+
+### Summary
+
+为 image-host 增加 Bearer 上传 Token 与轮换支持，newapi-media-mcp 自动上传视频参考图并支持首尾帧；测试、构建通过，任务已归档。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `ff658f6facfb67b8c86f69f925fac6da8d6ffbf3` | feat(media): 接入 image-host 视频参考图自动上传 |
+
+### Status
+
+[OK] **Completed**
