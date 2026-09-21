@@ -137,3 +137,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 7: ECS2 部署 image-host
+<!-- trellis-session: v=2 fp=7f967e6c24dd965d -->
+
+**Date**: 2026-09-21
+**Task**: ECS2 部署 image-host
+**Branch**: `master`
+
+### Summary
+
+完成 image-host 静态构建并以新 release 原子切换 ECS2，验证 systemd、healthz、监听端口和 HTTPS 入口正常；保留旧 release、配置和上传数据。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `cba9c81` | docs(deploy): 记录 ECS2 image-host 替换部署 |
+
+### Status
+
+[OK] **Completed**

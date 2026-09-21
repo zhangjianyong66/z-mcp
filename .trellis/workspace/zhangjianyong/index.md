@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 6
-- **Last Active**: 2026-09-20
+- **Total Sessions**: 7
+- **Last Active**: 2026-09-21
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~139 | Active |
+| `journal-1.md` | ~161 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 7 | 2026-09-21 | ECS2 部署 image-host | `cba9c81` | `master` |
 | 6 | 2026-09-20 | 迁移 image-host 并支持 NewAPI 参考图 | `51e1d53` | `master` |
 | 5 | 2026-09-20 | 完成媒体请求历史与查询 | `f57ec4a` | `master` |
 | 4 | 2026-09-20 | 调整媒体输出目录 | `99554db` | `master` |
