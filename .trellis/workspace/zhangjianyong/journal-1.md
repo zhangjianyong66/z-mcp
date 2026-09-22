@@ -181,3 +181,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 9: 恢复 Image Host 媒体批量上传
+<!-- trellis-session: v=2 fp=e837e01d97dfb2c2 -->
+
+**Date**: 2026-09-23
+**Task**: 恢复 Image Host 媒体批量上传
+**Branch**: `master`
+
+### Summary
+
+恢复通用 Image Host 最多 9 文件批量上传、音频和视频支持及逐文件结果；将 NewAPI 专用接口扩展为最多 9 个图片/音频/视频媒体文件，保留独立目录、Bearer Token、匿名访问、SHA-256 和 TTL 清理；补充前端批量交互、测试和文档。验证通过 go test ./...、go vet ./...、node --check web/upload.js。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `18c7c70` | feat(image-host): 恢复媒体批量上传并扩展 NewAPI |
+
+### Status
+
+[OK] **Completed**
