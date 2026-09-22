@@ -16,9 +16,9 @@ import (
 	"time"
 )
 
-const maxNewAPIMediaFiles = 2
+const maxNewAPIMediaFiles = 9
 
-var newAPIMediaNamePattern = regexp.MustCompile(`^[0-9a-f]{32}\.(?:jpg|png|gif|webp)$`)
+var newAPIMediaNamePattern = regexp.MustCompile(`^[0-9a-f]{32}\.(?:jpg|png|gif|webp|mp3|wav|ogg|m4a|mp4|webm|mov)$`)
 
 type newAPIMediaItem struct {
 	data []byte
@@ -49,7 +49,7 @@ func (a *App) handleNewAPIMediaUpload(w http.ResponseWriter, r *http.Request) {
 		if extra != nil {
 			_ = extra.Close()
 		}
-		writeError(w, http.StatusBadRequest, "请求只能包含一个 file 图片")
+		writeError(w, http.StatusBadRequest, "请求只能包含一个 file 媒体文件")
 		return
 	}
 	result, err := a.persistNewAPIMedia(item)
@@ -79,12 +79,12 @@ func (a *App) handleNewAPIMediaBatchUpload(w http.ResponseWriter, r *http.Reques
 		}
 		if len(items) >= maxNewAPIMediaFiles {
 			_ = part.Close()
-			writeError(w, http.StatusBadRequest, "最多上传 2 张图片")
+			writeError(w, http.StatusBadRequest, "最多上传 9 个媒体文件")
 			return
 		}
 		if part.FormName() != "file" || part.FileName() == "" {
 			_ = part.Close()
-			writeError(w, http.StatusBadRequest, "批量请求只能包含 file 图片")
+			writeError(w, http.StatusBadRequest, "批量请求只能包含 file 媒体文件")
 			return
 		}
 		item, readErr := readNewAPIMediaPartFromPart(part)
@@ -95,7 +95,7 @@ func (a *App) handleNewAPIMediaBatchUpload(w http.ResponseWriter, r *http.Reques
 		items = append(items, item)
 	}
 	if len(items) == 0 {
-		writeError(w, http.StatusBadRequest, "请选择要上传的图片")
+		writeError(w, http.StatusBadRequest, "请选择要上传的媒体文件")
 		return
 	}
 	results := make([]newAPIMediaResponse, 0, len(items))
@@ -117,10 +117,10 @@ func (a *App) handleNewAPIMediaBatchUpload(w http.ResponseWriter, r *http.Reques
 }
 
 func newImageMultipartReader(w http.ResponseWriter, r *http.Request) (*multipart.Reader, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxImageBytes*maxNewAPIMediaFiles+1<<20)
+	r.Body = http.MaxBytesReader(w, r.Body, maxVideoBytes*maxNewAPIMediaFiles+(2<<20))
 	reader, err := r.MultipartReader()
 	if err != nil {
-		return nil, errors.New("请选择要上传的图片")
+		return nil, errors.New("请选择要上传的媒体文件")
 	}
 	return reader, nil
 }
@@ -129,13 +129,13 @@ func readNewAPIMediaPart(reader *multipart.Reader, field string) (newAPIMediaIte
 	part, err := reader.NextPart()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return newAPIMediaItem{}, errors.New("请选择要上传的图片")
+			return newAPIMediaItem{}, errors.New("请选择要上传的媒体文件")
 		}
 		return newAPIMediaItem{}, err
 	}
 	if part.FormName() != field || part.FileName() == "" {
 		_ = part.Close()
-		return newAPIMediaItem{}, errors.New("请求必须包含 file 图片")
+		return newAPIMediaItem{}, errors.New("请求必须包含 file 媒体文件")
 	}
 	return readNewAPIMediaPartFromPart(part)
 }
@@ -147,7 +147,7 @@ func readNewAPIMediaPartFromPart(part *multipart.Part) (newAPIMediaItem, error) 
 		return newAPIMediaItem{}, errUnsupportedFile
 	}
 	kind, ok := allowedUploadTypes[strings.ToLower(declaration)]
-	if !ok || !kind.image {
+	if !ok || (!kind.image && !isAudioVideo(kind.mime)) {
 		_ = part.Close()
 		return newAPIMediaItem{}, errUnsupportedFile
 	}
@@ -169,6 +169,10 @@ func readNewAPIMediaPartFromPart(part *multipart.Part) (newAPIMediaItem, error) 
 		return newAPIMediaItem{}, errors.New("文件内容与声明的类型不一致")
 	}
 	return newAPIMediaItem{data: data, kind: kind}, nil
+}
+
+func isAudioVideo(mimeType string) bool {
+	return strings.HasPrefix(mimeType, "audio/") || strings.HasPrefix(mimeType, "video/")
 }
 
 func (a *App) persistNewAPIMedia(item newAPIMediaItem) (newAPIMediaResponse, error) {
@@ -237,7 +241,7 @@ func (a *App) handleNewAPIMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind, ok := uploadTypeForExtension(filepath.Ext(name))
-	if !ok || !kind.image {
+	if !ok || (!kind.image && !isAudioVideo(kind.mime)) {
 		http.NotFound(w, r)
 		return
 	}
@@ -250,9 +254,9 @@ func writeNewAPIMediaError(w http.ResponseWriter, err error) {
 	var sizeErr *fileTooLargeError
 	switch {
 	case errors.As(err, &sizeErr):
-		writeError(w, http.StatusRequestEntityTooLarge, "文件不能超过 10 MiB")
+		writeError(w, http.StatusRequestEntityTooLarge, "文件不能超过 "+sizeLabel(sizeErr.maxBytes))
 	case errors.Is(err, errUnsupportedFile):
-		writeError(w, http.StatusUnsupportedMediaType, "只支持 PNG、JPEG、GIF 和 WebP 图片")
+		writeError(w, http.StatusUnsupportedMediaType, "只支持 PNG、JPEG、GIF、WebP、MP3、WAV、OGG、M4A、MP4、WebM 和 MOV 文件")
 	default:
 		writeError(w, http.StatusBadRequest, err.Error())
 	}

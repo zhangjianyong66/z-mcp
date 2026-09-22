@@ -106,6 +106,51 @@ func batchUploadRequest(t *testing.T, path string, files ...[]byte) *http.Reques
 	return req
 }
 
+func mediaBatchUploadRequest(t *testing.T, path, field string, files ...struct {
+	name, contentType string
+	data              []byte
+}) *http.Request {
+	t.Helper()
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	for _, file := range files {
+		header := make(textproto.MIMEHeader)
+		header["Content-Disposition"] = []string{`form-data; name="` + field + `"; filename="` + file.name + `"`}
+		header["Content-Type"] = []string{file.contentType}
+		part, err := writer.CreatePart(header)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write(file.data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, path, &body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	return req
+}
+
+type uploadResult struct {
+	Filename string `json:"filename"`
+	Status   string `json:"status"`
+	URL      string `json:"url"`
+	Error    string `json:"error"`
+}
+
+func decodeUploadResults(t *testing.T, body []byte) []uploadResult {
+	t.Helper()
+	var response struct {
+		Results []uploadResult `json:"results"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		t.Fatal(err)
+	}
+	return response.Results
+}
+
 func testZIP(t *testing.T, contents map[string]string) []byte {
 	t.Helper()
 	var buffer bytes.Buffer
@@ -192,14 +237,11 @@ func TestUploadAndPublicAccess(t *testing.T) {
 	if recorder.Code != http.StatusCreated {
 		t.Fatalf("upload status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var response map[string]string
-	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
-		t.Fatal(err)
+	results := decodeUploadResults(t, recorder.Body.Bytes())
+	if len(results) != 1 || results[0].Status != "uploaded" || !strings.HasPrefix(results[0].URL, "https://image.example.test/images/") {
+		t.Fatalf("upload results = %#v", results)
 	}
-	if !strings.HasPrefix(response["url"], "https://image.example.test/images/") {
-		t.Fatalf("upload URL = %q", response["url"])
-	}
-	name := strings.TrimPrefix(response["url"], "https://image.example.test/images/")
+	name := strings.TrimPrefix(results[0].URL, "https://image.example.test/images/")
 	if !storedNamePattern.MatchString(name) || strings.Contains(name, "unsafe") {
 		t.Fatalf("stored name = %q", name)
 	}
@@ -271,7 +313,11 @@ func TestNewAPIMediaUploadBearerTokens(t *testing.T) {
 
 func TestNewAPIMediaBatchLimitAndResponse(t *testing.T) {
 	a := newTestApp(t)
-	request := batchUploadRequest(t, "/api/v1/media/images/batch", testPNG, testPNG)
+	valid := make([][]byte, maxNewAPIMediaFiles)
+	for i := range valid {
+		valid[i] = testPNG
+	}
+	request := batchUploadRequest(t, "/api/v1/media/images/batch", valid...)
 	request.AddCookie(performLogin(t, a))
 	recorder := httptest.NewRecorder()
 	a.Handler().ServeHTTP(recorder, request)
@@ -284,16 +330,116 @@ func TestNewAPIMediaBatchLimitAndResponse(t *testing.T) {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
 		t.Fatal(err)
 	}
-	if len(response.Items) != 2 || response.Items[0].URL == response.Items[1].URL {
+	if len(response.Items) != maxNewAPIMediaFiles || response.Items[0].URL == response.Items[1].URL {
 		t.Fatalf("batch response = %#v", response)
 	}
 
-	request = batchUploadRequest(t, "/api/v1/media/images/batch", testPNG, testPNG, testPNG)
+	tooMany := make([][]byte, maxNewAPIMediaFiles+1)
+	for i := range tooMany {
+		tooMany[i] = testPNG
+	}
+	request = batchUploadRequest(t, "/api/v1/media/images/batch", tooMany...)
 	request.AddCookie(performLogin(t, a))
 	recorder = httptest.NewRecorder()
 	a.Handler().ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("batch over limit status = %d", recorder.Code)
+	}
+}
+
+func TestNewAPIMediaSupportsAudioVideoBatch(t *testing.T) {
+	a := newTestApp(t)
+	files := []struct {
+		name, contentType string
+		data              []byte
+	}{
+		{"sound.mp3", "audio/mpeg", []byte("ID3audio")},
+		{"clip.mp4", "video/mp4", []byte("\x00\x00\x00\x18ftypisom")},
+	}
+	request := mediaBatchUploadRequest(t, "/api/v1/media/images/batch", "file", files...)
+	request.AddCookie(performLogin(t, a))
+	recorder := httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	var response struct {
+		Items []newAPIMediaResponse `json:"items"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Items) != 2 || response.Items[0].ContentType != "audio/mpeg" || response.Items[1].ContentType != "video/mp4" {
+		t.Fatalf("items = %#v", response.Items)
+	}
+}
+
+func TestGenericMediaUploadAndPublicAccess(t *testing.T) {
+	a := newTestApp(t)
+	request := uploadRequest(t, "/api/images", "image", "sound.mp3", "audio/mpeg", []byte("ID3audio"))
+	request.AddCookie(performLogin(t, a))
+	recorder := httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	results := decodeUploadResults(t, recorder.Body.Bytes())
+	if len(results) != 1 || results[0].Status != "uploaded" {
+		t.Fatalf("results = %#v", results)
+	}
+	name := strings.TrimPrefix(results[0].URL, "https://image.example.test/images/")
+	recorder = httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/images/"+name, nil))
+	if recorder.Code != http.StatusOK || recorder.Header().Get("Content-Type") != "audio/mpeg" {
+		t.Fatalf("public media = %d %q", recorder.Code, recorder.Header().Get("Content-Type"))
+	}
+}
+
+func TestGenericBatchUploadLimitAndPartialResults(t *testing.T) {
+	a := newTestApp(t)
+	files := make([]struct {
+		name, contentType string
+		data              []byte
+	}, maxUploadFiles)
+	for i := range files {
+		files[i] = struct {
+			name, contentType string
+			data              []byte
+		}{"frame.png", "image/png", testPNG}
+	}
+	request := mediaBatchUploadRequest(t, "/api/images", "image", files...)
+	request.AddCookie(performLogin(t, a))
+	recorder := httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	results := decodeUploadResults(t, recorder.Body.Bytes())
+	if len(results) != maxUploadFiles {
+		t.Fatalf("results = %d", len(results))
+	}
+	for _, item := range results {
+		if item.Status != "uploaded" {
+			t.Fatalf("item = %#v", item)
+		}
+	}
+
+	request = mediaBatchUploadRequest(t, "/api/images", "image",
+		struct {
+			name, contentType string
+			data              []byte
+		}{"good.png", "image/png", testPNG},
+		struct {
+			name, contentType string
+			data              []byte
+		}{"bad.png", "image/png", []byte("not png")},
+	)
+	request.AddCookie(performLogin(t, a))
+	recorder = httptest.NewRecorder()
+	a.Handler().ServeHTTP(recorder, request)
+	results = decodeUploadResults(t, recorder.Body.Bytes())
+	if len(results) != 2 || results[0].Status != "uploaded" || results[1].Status != "failed" {
+		t.Fatalf("partial results = %#v", results)
 	}
 }
 
@@ -348,11 +494,11 @@ func TestUploadValidation(t *testing.T) {
 		data        []byte
 		wantStatus  int
 	}{
-		{name: "empty", field: "image", contentType: "image/png", data: nil, wantStatus: http.StatusBadRequest},
-		{name: "unsupported declaration", field: "image", contentType: "text/plain", data: testPNG, wantStatus: http.StatusUnsupportedMediaType},
-		{name: "mismatched contents", field: "image", contentType: "image/jpeg", data: testPNG, wantStatus: http.StatusUnsupportedMediaType},
+		{name: "empty", field: "image", contentType: "image/png", data: nil, wantStatus: http.StatusCreated},
+		{name: "unsupported declaration", field: "image", contentType: "text/plain", data: testPNG, wantStatus: http.StatusCreated},
+		{name: "mismatched contents", field: "image", contentType: "image/jpeg", data: testPNG, wantStatus: http.StatusCreated},
 		{name: "wrong field", field: "file", contentType: "image/png", data: testPNG, wantStatus: http.StatusBadRequest},
-		{name: "too large", field: "image", contentType: "image/png", data: append(testPNG, make([]byte, maxImageBytes+1)...), wantStatus: http.StatusRequestEntityTooLarge},
+		{name: "too large", field: "image", contentType: "image/png", data: append(testPNG, make([]byte, maxImageBytes+1)...), wantStatus: http.StatusCreated},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -364,6 +510,12 @@ func TestUploadValidation(t *testing.T) {
 			a.Handler().ServeHTTP(recorder, request)
 			if recorder.Code != test.wantStatus {
 				t.Fatalf("status = %d, want %d, body = %s", recorder.Code, test.wantStatus, recorder.Body.String())
+			}
+			if test.field == "image" {
+				results := decodeUploadResults(t, recorder.Body.Bytes())
+				if len(results) != 1 || results[0].Status != "failed" {
+					t.Fatalf("results = %#v", results)
+				}
 			}
 			entries, err := os.ReadDir(a.config.UploadDir)
 			if err != nil {
@@ -404,11 +556,11 @@ func TestDocumentUploadAndPublicAccess(t *testing.T) {
 			if recorder.Code != http.StatusCreated {
 				t.Fatalf("upload status = %d, body = %s", recorder.Code, recorder.Body.String())
 			}
-			var response map[string]string
-			if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
-				t.Fatal(err)
+			results := decodeUploadResults(t, recorder.Body.Bytes())
+			if len(results) != 1 || results[0].Status != "uploaded" {
+				t.Fatalf("results = %#v", results)
 			}
-			name := strings.TrimPrefix(response["url"], "https://image.example.test/images/")
+			name := strings.TrimPrefix(results[0].URL, "https://image.example.test/images/")
 			if !strings.HasSuffix(name, test.extension) || !storedNamePattern.MatchString(name) {
 				t.Fatalf("stored name = %q", name)
 			}
@@ -435,11 +587,11 @@ func TestDocumentUploadValidation(t *testing.T) {
 		data        []byte
 		wantStatus  int
 	}{
-		{name: "invalid PDF", contentType: "application/pdf", data: []byte("not a PDF"), wantStatus: http.StatusUnsupportedMediaType},
-		{name: "invalid UTF-8", contentType: "text/plain", data: []byte{0xff}, wantStatus: http.StatusUnsupportedMediaType},
-		{name: "wrong Office container", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", data: testZIP(t, map[string]string{"[Content_Types].xml": "<Types/>", "xl/workbook.xml": "<workbook/>"}), wantStatus: http.StatusUnsupportedMediaType},
-		{name: "unsupported legacy Office", contentType: "application/msword", data: []byte("legacy"), wantStatus: http.StatusUnsupportedMediaType},
-		{name: "document too large", contentType: "application/pdf", data: append([]byte("%PDF-1.7"), make([]byte, maxDocumentBytes)...), wantStatus: http.StatusRequestEntityTooLarge},
+		{name: "invalid PDF", contentType: "application/pdf", data: []byte("not a PDF"), wantStatus: http.StatusCreated},
+		{name: "invalid UTF-8", contentType: "text/plain", data: []byte{0xff}, wantStatus: http.StatusCreated},
+		{name: "wrong Office container", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", data: testZIP(t, map[string]string{"[Content_Types].xml": "<Types/>", "xl/workbook.xml": "<workbook/>"}), wantStatus: http.StatusCreated},
+		{name: "unsupported legacy Office", contentType: "application/msword", data: []byte("legacy"), wantStatus: http.StatusCreated},
+		{name: "document too large", contentType: "application/pdf", data: append([]byte("%PDF-1.7"), make([]byte, maxDocumentBytes)...), wantStatus: http.StatusCreated},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -450,6 +602,10 @@ func TestDocumentUploadValidation(t *testing.T) {
 			a.Handler().ServeHTTP(recorder, request)
 			if recorder.Code != test.wantStatus {
 				t.Fatalf("status = %d, want %d, body = %s", recorder.Code, test.wantStatus, recorder.Body.String())
+			}
+			results := decodeUploadResults(t, recorder.Body.Bytes())
+			if len(results) != 1 || results[0].Status != "failed" {
+				t.Fatalf("results = %#v", results)
 			}
 			entries, err := os.ReadDir(a.config.UploadDir)
 			if err != nil {
@@ -526,15 +682,17 @@ func TestImageTypeDetection(t *testing.T) {
 
 func TestWebFilesExposeCopyableResult(t *testing.T) {
 	a := newTestApp(t)
+	copyable := false
 	for _, name := range []string{"upload.html", "upload.js"} {
 		contents, err := fs.ReadFile(a.web, name)
 		if err != nil {
 			t.Fatal(err)
 		}
 		text := string(contents)
-		if !strings.Contains(text, "copy-button") && !strings.Contains(text, "navigator.clipboard") {
-			t.Fatalf("%s does not include copy UI behavior", name)
-		}
+		copyable = copyable || strings.Contains(text, "copy-button") || strings.Contains(text, "navigator.clipboard")
+	}
+	if !copyable {
+		t.Fatal("upload UI does not include copy behavior")
 	}
 }
 

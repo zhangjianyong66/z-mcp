@@ -1,17 +1,17 @@
 # Image Host
 
-一个轻量的本地文件托管服务：输入密码后上传图片或文档，上传成功后展示可复制的公开链接；链接无需登录即可访问。
+一个轻量的本地文件托管服务：输入密码后批量上传媒体或文档，上传成功后展示可复制的公开链接；链接无需登录即可访问。
 
 ## 功能
 
 - 仅密码登录，不需要用户名
-- 支持 JPEG、PNG、GIF、WebP、PDF、EPUB、TXT、MD、DOCX、XLSX、PPTX
-- 图片最大 10 MiB；文档最大 50 MiB
+- 支持最多 9 个文件批量上传：JPEG、PNG、GIF、WebP、MP3、WAV、OGG、M4A、MP4、WebM、MOV、PDF、EPUB、TXT、MD、DOCX、XLSX、PPTX
+- 图片最大 10 MiB；音频最大 50 MiB；视频最大 200 MiB；文档最大 50 MiB
 - 服务端校验浏览器声明类型与文件签名、容器结构或 UTF-8 文本内容
 - 服务端生成随机文件名，本地持久化存储
 - 图片上传后预览；文档显示文件信息与可复制的公开链接
 - PDF、TXT、MD 可直接在浏览器打开；EPUB 和现代 Office 文档会下载
-- 提供 NewAPI 参考图单图/批量上传接口，返回无需登录即可访问的公网图片 URL
+- 提供 NewAPI 媒体单图/批量上传接口，最多 9 个文件，支持图片、音频和视频，返回无需登录即可访问的公网媒体 URL
 - NewAPI 参考图默认保留 24 小时，并在启动时及每小时自动清理
 
 ## 本地运行
@@ -44,9 +44,9 @@ go run ./cmd/image-host
 
 未配置 `NEWAPI_MEDIA_UPLOAD_TOKENS` 时，以下接口复用网页登录 Cookie；配置后使用 `Authorization: Bearer <token>`，支持逗号分隔的当前和备用 Token。返回的 `url` 不需要登录或 Cookie，能够直接作为 NewAPI 视频接口的参考图 URL。
 
-- `POST /api/v1/media/images`：multipart 字段 `file`，单张 PNG/JPEG/GIF/WebP，最大 10 MiB。
-- `POST /api/v1/media/images/batch`：重复提交 `file` 字段，最多 2 张图片，适合首帧和尾帧。
-- `GET /media/newapi-media/{id}`：匿名读取未过期的图片。
+- `POST /api/v1/media/images`：multipart 字段 `file`，单个图片、音频或视频文件，分别最大 10/50/200 MiB。
+- `POST /api/v1/media/images/batch`：重复提交 `file` 字段，最多 9 个图片、音频或视频文件。
+- `GET /media/newapi-media/{id}`：匿名读取未过期的媒体文件。
 
 单图成功响应包含 `id`、`url`、`content_type`、`size`、`sha256` 和 `expires_at`。
 
