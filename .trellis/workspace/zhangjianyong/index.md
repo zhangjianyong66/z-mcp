@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 9
+- **Total Sessions**: 10
 - **Last Active**: 2026-09-23
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~205 | Active |
+| `journal-1.md` | ~227 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 10 | 2026-09-23 | 补充 NewAPI 媒体接口文档 | `3f86148` | `master` |
 | 9 | 2026-09-23 | 恢复 Image Host 媒体批量上传 | `18c7c70` | `master` |
 | 8 | 2026-09-21 | 接入 image-host 视频参考图自动上传 | `ff658f6facfb67b8c86f69f925fac6da8d6ffbf3` | `master` |
 | 7 | 2026-09-21 | ECS2 部署 image-host | `cba9c81` | `master` |

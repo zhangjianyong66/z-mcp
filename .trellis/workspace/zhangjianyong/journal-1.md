@@ -203,3 +203,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 10: 补充 NewAPI 媒体接口文档
+<!-- trellis-session: v=2 fp=4e9c0d6eb0c72b7f -->
+
+**Date**: 2026-09-23
+**Task**: 补充 NewAPI 媒体接口文档
+**Branch**: `master`
+
+### Summary
+
+新增 image-host NewAPI 媒体上传独立对接文档，覆盖认证、单文件与9文件批量上传、图片音频视频限制、响应字段、匿名读取、TTL、错误处理和 curl 示例；README 增加入口，并明确当前公网 Nginx 51 MiB 请求体限制。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `3f86148` | docs(image-host): 补充 NewAPI 媒体接口对接说明 |
+
+### Status
+
+[OK] **Completed**
