@@ -50,6 +50,8 @@ go run ./cmd/image-host
 
 单图成功响应包含 `id`、`url`、`content_type`、`size`、`sha256` 和 `expires_at`。
 
+完整对接方式、认证、curl 示例、错误处理和生产请求体限制见 [NewAPI 媒体上传接口文档](./docs/newapi-media-api.md)。
+
 ## 检查与构建
 
 ```bash
