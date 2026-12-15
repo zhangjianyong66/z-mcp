@@ -225,3 +225,28 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 11: mini-trellis 新会话验证：CDP 连接作用域
+<!-- trellis-session: v=2 fp=b2db8903ea56b475 -->
+
+**Date**: 2026-11-07
+**Task**: mini-trellis 新会话验证：CDP 连接作用域
+**Branch**: `master`
+
+### Summary
+
+实际执行 mem recall 与 mem read 展开 AGENTS.md 真实引用，静态核对 index.ts 及启动脚本；新建 research 源码依据主题，未修改长期规则或业务文档。未收到可见 SessionStart hook，项目诊断文件不存在，不能宣称自动注入成功。
+Topics: [.trellis/research/cdp-endpoint-process-scope.md](../../research/cdp-endpoint-process-scope.md)
+
+### Git Commits
+
+(No commits - planning session)
+
+### Testing
+
+- [OK] 已实测记忆检索、真实引用展开和主题写入读回；未进行 Chrome 连接或多实例运行验证。
+
+### Status
+
+[OK] **Completed**
